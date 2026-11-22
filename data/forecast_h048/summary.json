@@ -1,0 +1,20 @@
+{
+  "event": "ECMWF NRT IFS rainfall forecast +48h",
+  "rainfall": {
+    "accumulated_rainfall": 0.0,
+    "duration": 48,
+    "intensity": 0.0,
+    "source": "ECMWF NRT IFS",
+    "forecast_time": "2026-05-30T18:00:00+00:00"
+  },
+  "risk": {
+    "summary": {
+      "max_p_failure": 0.8100000023841858,
+      "mean_p_failure": 0.016020318493247032,
+      "percent_p_failure_gt_0_3": 1.0869565217391302,
+      "percent_p_failure_gt_0_5": 0.31614094913327645,
+      "percent_p_failure_gt_0_7": 0.02841716396703609,
+      "area_km2": 24.718882924858857
+    }
+  }
+}

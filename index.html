@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Landslide Hazard Early Warning Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Landslide Hazard Early Warning Dashboard</h1>
+      <p>Nha Trang, Vietnam · Realtime · Forecast · Validation 2018</p>
+    </div>
+    <span class="header-badge">Recorded demo</span>
+    <div class="header-badge" id="mode-badge">Realtime</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-mode="realtime" onclick="switchMode('realtime')">Realtime</button>
+    <button class="tab" data-mode="forecast" onclick="switchMode('forecast')">Forecast</button>
+    <button class="tab" data-mode="validation" onclick="switchMode('validation')">Validation 2018</button>
+    <button class="tab" data-mode="model" onclick="switchMode('model')">Model</button>
+  </nav>
+
+  <main class="dashboard-layout">
+    <aside class="panel left-panel">
+      <h2 class="panel-title">Simulation details</h2>
+
+      <div class="card">
+        <div class="label">Mode</div>
+        <div class="value" id="mode-label">---</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Event / scenario</div>
+        <div class="value small" id="event">---</div>
+      </div>
+
+      <div class="card two-col">
+        <div>
+          <div class="label">Total rainfall</div>
+          <div class="value"><span id="rainfall">---</span> mm</div>
+        </div>
+        <div>
+          <div class="label">Duration</div>
+          <div class="value"><span id="duration">---</span> h</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Mean rainfall intensity</div>
+        <div class="value"><span id="intensity">---</span> mm/h</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Rainfall source</div>
+        <div class="value small" id="rain-source">---</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Forecast / End time</div>
+        <div class="value small" id="forecast-time">---</div>
+      </div>
+
+      <div class="card validation-only hidden">
+        <div class="label">Validation points</div>
+        <div class="value small">
+          Positive: <span id="val-positive">---</span><br />
+          Negative: <span id="val-negative">---</span><br />
+          Sampled: <span id="val-samples">---</span>
+        </div>
+      </div>
+    </aside>
+
+    <section class="panel map-panel" id="map-panel">
+      <div class="map-header">
+        <h2>Landslide hazard map</h2>
+        <p id="map-description">The overlay uses WGS84 coordinates on an OpenStreetMap basemap.</p>
+      </div>
+      <div id="leaflet-map"></div>
+    </section>
+
+    <section class="panel model-panel hidden" id="model-panel">
+      <h2>Model workflow</h2>
+      <div class="flow">
+        <div class="flow-node">Digital Elevation Model + geotechnical parameters (c, ϕ, γ, K<sub>s</sub>, n)</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node">Slope · Curvature · Soil depth</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node">Rainfall source: ECMWF / GSMaP</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node">
+          Infinite slope stability analysis
+          <math display="block" style="margin-top: 0.5em" aria-label="FS = (c + [(γh − γw hw) cos² β] tan φ) / (γh sin β cos β)">
+            <mi>FS</mi><mo>=</mo>
+            <mfrac>
+              <mrow>
+                <mi>c</mi><mo>+</mo><mo>[</mo><mo>(</mo><mi>γ</mi><mi>h</mi><mo>−</mo>
+                <msub><mi>γ</mi><mi>w</mi></msub><msub><mi>h</mi><mi>w</mi></msub><mo>)</mo>
+                <msup><mi>cos</mi><mn>2</mn></msup><mi>β</mi><mo>]</mo><mi>tan</mi><mi>φ</mi>
+              </mrow>
+              <mrow><mi>γ</mi><mi>h</mi><mi>sin</mi><mi>β</mi><mi>cos</mi><mi>β</mi></mrow>
+            </mfrac>
+          </math>
+        </div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node">P_failure GeoTIFF</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node">Leaflet overlay + Dashboard summary</div>
+      </div>
+      <p class="model-note">
+        Realtime and Forecast provide operational results. Validation 2018 compares model results with historical observations.
+        n8n calls the API and sends alerts. The model handles geotechnical calculations.
+      </p>
+    </section>
+
+    <aside class="panel right-panel">
+      <h2 class="panel-title">Controls</h2>
+
+      <div class="control-group" id="forecast-control">
+        <h3>Forecast horizon</h3>
+        <select id="forecast-hour" onchange="onForecastHourChange()">
+          <option value="6">+6h</option>
+          <option value="12">+12h</option>
+          <option value="24" selected>+24h</option>
+          <option value="48">+48h</option>
+          <option value="72">+72h</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="secondary" id="admin-toggle" disabled title="Unavailable in the recorded demo">Enable admin mode</button>
+        <button id="run-btn" disabled title="Simulation is disabled in this recorded demo">Run simulation</button>
+        <button id="refresh-btn" class="secondary" onclick="loadCurrentModeLatest()">Refresh dashboard</button>
+        <button class="secondary" onclick="fitStudyArea()">Zoom to study area</button>
+
+        <a download id="png-download" class="button download" href="#" target="_blank" rel="noopener">Download PNG overlay</a>
+      </div>
+
+      <div class="control-group">
+        <h3>Hazard layer opacity</h3>
+        <div class="opacity-row">
+          <input id="opacity-slider" type="range" min="0" max="1" step="0.05" value="0.75" />
+          <div class="opacity-value" id="opacity-value">75%</div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Hazard summary</h3>
+        <div class="metric-grid">
+          <div class="metric"><span>Max P</span><strong id="max-p">---</strong></div>
+          <div class="metric"><span>Mean P</span><strong id="mean-p">---</strong></div>
+          <div class="metric"><span>P &gt; 0.3</span><strong id="p03">---</strong></div>
+          <div class="metric"><span>P &gt; 0.5</span><strong id="p05">---</strong></div>
+          <div class="metric"><span>P &gt; 0.7</span><strong id="p07">---</strong></div>
+          <div class="metric"><span>Area</span><strong id="area">---</strong></div>
+        </div>
+      </div>
+
+      <div class="control-group validation-only hidden" id="validation-point-control">
+        <h3>Validation points on the map</h3>
+        <label class="checkbox-row">
+          <input id="show-positive-points" type="checkbox" checked />
+          <span class="dot red-dot"></span>
+          Red points (label landslide)
+        </label>
+        <label class="checkbox-row">
+          <input id="show-negative-points" type="checkbox" checked />
+          <span class="dot blue-dot"></span>
+          Blue points (label non-landslide)
+        </label>
+      </div>
+
+      <div class="control-group validation-only hidden" id="validation-roc-panel">
+        <h3>ROC validation 2018</h3>
+        <div class="metric-grid">
+          <div class="metric"><span>Current model AUC</span><strong id="auc-dynamic">---</strong></div>
+          <div class="metric"><span>Published AUC</span><strong id="auc-static">---</strong></div>
+        </div>
+        <img id="roc-image" class="roc-image" alt="ROC comparison" />
+        <a id="roc-download" class="button download" href="#" target="_blank" rel="noopener">Open ROC plot</a>
+        <p class="hint">
+          The map shows all 146 landslide sites (red) and 285 non-landslide sites (blue) used for validation.
+        </p>
+        <h4>Validation reference</h4>
+        <p>
+          Dang, Q., Le, V., Tran, Q. <em>et al.</em>
+          Time-variant Probabilistic Landslide Susceptibility Assessment Using a Physically Based Model Coupled with Latin Hypercube Sampling.
+          <em>Transp. Infrastruct. Geotech.</em> <strong>13</strong>, 314 (2026).
+          <a href="https://doi.org/10.1007/s40515-026-01077-1" target="_blank" rel="noopener">DOI: 10.1007/s40515-026-01077-1</a>
+        </p>
+      </div>
+
+      <div class="control-group">
+        <h3>Spatial information</h3>
+        <div class="meta-box" id="map-meta">CRS web: ---<br />Bounds: ---</div>
+      </div>
+
+      <div class="status" id="status">Loading data...</div>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
+ 

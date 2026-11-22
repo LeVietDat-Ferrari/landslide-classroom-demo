@@ -1,0 +1,34 @@
+{
+  "event": "Nha Trang rainfall event 2018",
+  "rainfall": {
+    "accumulated_rainfall": 495.6822520104828,
+    "duration": 28,
+    "intensity": 17.702937571802956,
+    "source": "GSMaP",
+    "end_time": "2018-11-18T07:00:00"
+  },
+  "risk": {
+    "summary": {
+      "max_p_failure": 1.0,
+      "mean_p_failure": 0.29123273491859436,
+      "percent_p_failure_gt_0_3": 36.08624609263995,
+      "percent_p_failure_gt_0_5": 28.59832338732594,
+      "percent_p_failure_gt_0_7": 21.145922136970732,
+      "area_km2": 24.718882924858857
+    }
+  },
+  "validation_metrics": {
+    "roc_available": true,
+    "dynamic_pf_model": {
+      "available": true,
+      "auc": 0.8759072338380196,
+      "n_positive": 146,
+      "n_negative": 285,
+      "n_samples": 431
+    },
+    "static_station_model": {
+      "available": true,
+      "auc": 0.857243385280306
+    }
+  }
+}
